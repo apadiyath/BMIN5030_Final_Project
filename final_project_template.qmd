@@ -10,21 +10,1519 @@ embed-resources: true
 
 ------------------------------------------------------------------------
 
-Use this template to complete your project throughout the course. Your Final Project presentation will be based on the contents of this document. Replace the title/name above and text below with your own, but keep the headers. Feel free to change the theme and other display settings, although this is not required.
+# BMIN 5030 Final Project: Geospatial Analysis of Procedural Care in Patients With Fontan Circulation
+
+## **Title:** Regionalization of Procedural Care in Patients With Fontan Circulation: A Geospatial Analysis of Travel Burden
 
 ## Overview {#sec-overview}
 
-Give a brief a description of your project and its goal(s), what data you are using to complete it, and what two faculty/staff in different fields you have spoken to about your project with a brief summary of what you learned from each person. Include a link to your final project GitHub repository.
+This project uses geospatial analysis to characterize the geographic distribution and travel burden of patients with Fontan circulation undergoing surgical and procedural care at the Children's Hospital of Philadelphia (CHOP). Using patient ZIP codes, procedural characteristics, and publicly available geographic and socioeconomic datasets, the study will examine travel distances, referral patterns, and potential disparities in access to specialized care. The goal is to identify geographic and socioeconomic factors associated with travel burden and better understand the regionalization of care for this medically complex population.
 
 ## Introduction {#sec-introduction}
 
-Describe the problem addressed, its significance, and some background to motivate the problem. This should extend what is in the @sec-overview.
+Children and adults with Fontan circulation represent a growing population of patients with complex congenital heart disease who require lifelong specialized medical and procedural care. Because Fontan physiology involves passive pulmonary blood flow and unique hemodynamic vulnerabilities, anesthesia and perioperative management frequently require expertise available at specialized congenital heart centers. However, these centers are geographically concentrated, potentially requiring patients and families to travel substantial distances for cardiac catheterization, electrophysiology procedures, interventional radiology, lymphatic interventions, and noncardiac surgery. The geographic distribution of these patients, their travel burden, and the relationship between socioeconomic characteristics and access to specialized procedural care remain incompletely understood. Characterizing these patterns may identify geographic disparities, inform resource allocation, and support strategies to improve access to specialized care.
 
-Explain why your problem is interdisciplinary, what fields can contribute to its understanding, and incorporate background related to what you learned from meeting with faculty/staff.
+This project integrates pediatric cardiology, cardiac anesthesiology, geographic information systems (GIS), epidemiology, and health services research. Clinical expertise helps identify relevant patient populations, procedural categories, and the specialized care requirements of patients with Fontan physiology. Geospatial methods enable the mapping of patient origins, estimation of travel distances, and characterization of hospital catchment areas. Public health and epidemiologic approaches allow the incorporation of neighborhood-level socioeconomic indicators, including median household income from the American Community Survey (ACS), rural–urban classification, and the Child Opportunity Index (COI). Discussions with clinical faculty, including Dr. Susan Nicolson, helped frame the project around the regionalization of specialized procedural care and the potential implications of geographic access for patients with complex congenital heart disease. By combining clinical and geographic datasets using R, this interdisciplinary approach seeks to generate findings that could inform future multicenter research and healthcare delivery planning.
 
 ## Methods {#sec-methods}
 
-Describe the data used and general methodological approach used to address the problem described in the @sec-introduction. Subsequently, incorporate full R code necessary to retrieve and clean data, and perform analysis. Be sure to include a description of code so that others (including your future self) can understand what you are doing and why.
+### Data Source and Study Population
+
+This retrospective study will use a de-identified dataset of patients with Fontan circulation who underwent surgical or procedural interventions at CHOP. Available variables include patient ZIP code, procedure category, anesthesia type, insurance type, and demographic characteristics.
+
+Geospatial analysis will be conducted using R, incorporating the `tidyverse`, `sf`, `tigris`, `tidycensus`, and `ggplot2` packages.
+
+### Initial Data Exploration
+
+The first step will involve importing the dataset, evaluating missing values, and examining the geographic distribution of encounters.
+
+### 1. Setup and Data Import
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(sf)
+library(tigris)
+library(maps)
+library(patchwork)
+library(lubridate)
+library(gtsummary)
+library(tidycensus)
+
+options(tigris_use_cache = TRUE)
+
+# Importing File
+input_file <- "C:/Users/padiyatha/OneDrive - Children's Hospital of Philadelphia/Research Documents/50. Fontan Geospacial SV ONE study/Fontan 5030 Analysis.csv"
+if (!file.exists(input_file)) stop("Update input_file to your restricted clinical CSV path.")
+
+fontan_raw <- readr::read_csv(
+  input_file,
+  col_types = readr::cols(zip_code = readr::col_character(), .default = readr::col_guess()),
+  show_col_types = FALSE
+)
+required_cols <- c(
+  "record_id",
+  "procedure_date",
+  "age",
+  "gender",
+  "primary_procedure",
+  "patient_state",
+  "zip_code",
+  "location_procedure",
+  "insurance_type",
+  "anesthesia_type",
+  "patient_race"
+)
+
+
+
+stopifnot(all(required_cols %in% names(fontan_raw)))
+glimpse(fontan_raw)
+```
+
+### 2. REDCap Variable Validation and Data Dictionary
+
+```{r}
+#| label: dictionary
+# Use the object already imported in the setup section.
+if (!exists("fontan_raw")) {
+  if (exists("fontan")) fontan_raw <- fontan
+  else stop("Import the clinical dataset as fontan or fontan_raw first.")
+}
+
+required_cols <- c(
+  "record_id", "procedure_date", "age", "gender",
+  "primary_procedure", "patient_state", "zip_code",
+  "location_procedure", "insurance_type", "anesthesia_type", "patient_race"
+)
+missing_cols <- setdiff(required_cols, names(fontan_raw))
+if (length(missing_cols)) stop("Missing columns: ", paste(missing_cols, collapse = ", "))
+
+# Dictionary tables: numeric REDCap codes and their descriptions.
+procedure_dictionary <- tibble(
+  code = 1:5,
+  label = c("Cardiac catheterization/imaging", "Electrophysiology",
+            "Interventional radiology", "Lymphatic procedure", "Noncardiac surgery")
+)
+gender_dictionary <- tibble(code = 1:2, label = c("Male", "Female"))
+insurance_dictionary <- tibble(code = 1:4,
+  label = c("Commercial", "Medicaid", "Military insurance", "Other"))
+anesthesia_dictionary <- tibble(code = 1:2,
+  label = c("General anesthesia", "MAC"))
+race_dictionary <- tibble(code = c(1:8, 99), label = c(
+  "American Indian/Native American/Alaskan Native", "Asian",
+  "Black or African American", "Hispanic/Latino/Latinx",
+  "Multiracial", "Native Hawaiian/Other Pacific Islander",
+  "Other", "White", "Unknown"))
+asa_dictionary <- tibble(code = c(2, 3, 4, 5), label = paste("ASA", c(2, 3, 4, 5)))
+
+procedure_dictionary
+insurance_dictionary
+race_dictionary
+```
+
+### 3. Clean and recode encounter-level variables
+
+```{r}
+#| label: cleaning
+# REDCap date field is validated as month/day/year; use mdy() for character exports.
+parse_procedure_date <- function(x) {
+  if (inherits(x, "Date")) return(x)
+  if (inherits(x, "POSIXt")) return(as.Date(x))
+  suppressWarnings(as.Date(lubridate::mdy(as.character(x))))
+}
+
+fontan_clean <- fontan_raw %>%
+  mutate(
+    record_id = as.character(record_id),
+    procedure_date = parse_procedure_date(procedure_date),
+    procedure_year = lubridate::year(procedure_date),
+    age = suppressWarnings(as.numeric(age)),
+    zip_code = stringr::str_trim(as.character(zip_code)),
+    zip_code = stringr::str_extract(zip_code, "^[0-9]{5}"),
+    zip_code = na_if(zip_code, "00000"),
+    patient_state = toupper(stringr::str_trim(as.character(patient_state))),
+    patient_state = na_if(patient_state, ""),
+    procedure_group = factor(as.character(location_procedure),
+      levels = as.character(procedure_dictionary$code), labels = procedure_dictionary$label),
+    gender_group = factor(as.character(gender),
+      levels = as.character(gender_dictionary$code), labels = gender_dictionary$label),
+    insurance_group = factor(as.character(insurance_type),
+      levels = as.character(insurance_dictionary$code), labels = insurance_dictionary$label),
+    anesthesia_group = factor(as.character(anesthesia_type),
+      levels = as.character(anesthesia_dictionary$code), labels = anesthesia_dictionary$label),
+    race_group = factor(as.character(patient_race),
+      levels = as.character(race_dictionary$code), labels = race_dictionary$label),
+    age_group = case_when(age < 18 ~ "Pediatric (<18 years)",
+                          age >= 18 ~ "Adult (18+ years)", TRUE ~ NA_character_),
+    care_group = case_when(
+      as.character(location_procedure) %in% c("1", "2", "4") ~ "Cardiac-specific procedural care",
+      as.character(location_procedure) %in% c("3", "5") ~ "Noncardiac procedural/surgical care",
+      TRUE ~ NA_character_),
+    asa_group = if ("asa_score" %in% names(fontan_raw))
+      factor(as.character(asa_score), levels = as.character(asa_dictionary$code),
+             labels = asa_dictionary$label) else factor(NA_character_)
+  )
+
+# Check one-row-per-encounter assumption and data completeness.
+stopifnot(!anyDuplicated(fontan_clean$record_id[!is.na(fontan_clean$record_id)]))
+tibble(
+  total_anesthetic_encounters = nrow(fontan_clean),
+  missing_record_id = sum(is.na(fontan_clean$record_id)),
+  missing_zip = sum(is.na(fontan_clean$zip_code)),
+  missing_date = sum(is.na(fontan_clean$procedure_date)),
+  unique_zip_codes = n_distinct(fontan_clean$zip_code, na.rm = TRUE)
+)
+fontan_clean %>% count(procedure_group, sort = TRUE)
+```
+
+### 4. Table 1: characteristics of anesthetic encounters
+
+```{r}
+#| label: table-1
+fontan_clean %>%
+  select(age, age_group, gender_group, race_group, insurance_group,
+         anesthesia_group, asa_group, procedure_group) %>%
+  gtsummary::tbl_summary(
+    statistic = list(gtsummary::all_continuous() ~ "{median} ({p25}, {p75})",
+                     gtsummary::all_categorical() ~ "{n} ({p}%)"),
+    missing = "ifany"
+  ) %>%
+  gtsummary::bold_labels()
+```
+
+### 5. State-level and ZIP-code encounter distribution
+
+```{r}
+#| label: geographic-counts
+state_counts <- fontan_clean %>%
+  filter(!is.na(patient_state)) %>%
+  count(patient_state, name = "n_encounters", sort = TRUE)
+zip_encounter_counts <- fontan_clean %>%
+  filter(!is.na(zip_code)) %>%
+  count(zip_code, name = "n_encounters", sort = TRUE)
+state_counts
+head(zip_encounter_counts, 15)
+
+# This is encounter volume, not number of unique patients.
+ggplot(head(state_counts, 15),
+       aes(x = reorder(patient_state, n_encounters), y = n_encounters)) +
+  geom_col(fill = "#176B73") + coord_flip() +
+  labs(title = "Top states by anesthetic encounter volume", x = "State", y = "Anesthetic encounters") +
+  theme_minimal()
+```
+
+### 6. ZIP centroids and straight-line geographic distance
+
+```{r}
+
+#| label: geocode-distance
+
+# ============================================================
+# SECTION 6: GEOCODING AND DISTANCE CALCULATION
+# Unit of analysis: Individual anesthetic encounter
+# ============================================================
+
+library(tidyverse)
+library(sf)
+library(zipcodeR)
+
+# ------------------------------------------------------------
+# 6.1 Clean residential ZIP codes
+# ------------------------------------------------------------
+
+fontan_geo <- fontan_clean %>%
+  mutate(
+    zip_code = str_trim(as.character(zip_code)),
+    zip_code = na_if(zip_code, ""),
+    zip_code = str_extract(zip_code, "^\\d{1,5}"),
+    zip_code = str_pad(
+      zip_code,
+      width = 5,
+      side = "left",
+      pad = "0"
+    )
+  )
+
+# ------------------------------------------------------------
+# 6.2 Obtain ZIP-code centroid coordinates
+# ------------------------------------------------------------
+
+zip_lookup <- zipcodeR::zip_code_db %>%
+  transmute(
+    zip_code = as.character(zipcode),
+    lat = as.numeric(lat),
+    lng = as.numeric(lng)
+  ) %>%
+  distinct(zip_code, .keep_all = TRUE)
+
+# ------------------------------------------------------------
+# 6.3 Merge ZIP-code coordinates with clinical dataset
+# ------------------------------------------------------------
+
+# Remove existing coordinate columns, if present,
+# to avoid duplicate names during the join.
+
+fontan_geo <- fontan_geo %>%
+  select(-any_of(c("lat", "lng"))) %>%
+  left_join(
+    zip_lookup,
+    by = "zip_code"
+  )
+
+# ------------------------------------------------------------
+# 6.4 Evaluate geocoding completeness
+# ------------------------------------------------------------
+
+geocoding_summary <- fontan_geo %>%
+  summarise(
+    total_encounters = n(),
+    geocoded_encounters = sum(
+      is.finite(lat) & is.finite(lng)
+    ),
+    missing_coordinates = sum(
+      !is.finite(lat) | !is.finite(lng)
+    ),
+    geocoding_success_pct = round(
+      100 * mean(
+        is.finite(lat) & is.finite(lng)
+      ),
+      1
+    )
+  )
+
+print(geocoding_summary)
+
+# Examine unmatched ZIP codes
+unmatched_zips <- fontan_geo %>%
+  filter(
+    !is.finite(lat) | !is.finite(lng)
+  ) %>%
+  count(
+    zip_code,
+    sort = TRUE,
+    name = "n_encounters"
+  )
+
+print(unmatched_zips)
+
+# ------------------------------------------------------------
+# 6.5 Define CHOP geographic location
+# ------------------------------------------------------------
+
+# Approximate coordinates of CHOP main campus.
+# Verify the intended procedural destination.
+
+chop <- tibble(
+  longitude = -75.1937,
+  latitude = 39.9480
+)
+
+chop_sf <- st_as_sf(
+  chop,
+  coords = c("longitude", "latitude"),
+  crs = 4326
+)
+
+# ------------------------------------------------------------
+# 6.6 Create spatial dataset
+# ------------------------------------------------------------
+
+valid_coords <- fontan_geo %>%
+  filter(
+    !is.na(zip_code),
+    is.finite(lat),
+    is.finite(lng),
+    between(lat, -90, 90),
+    between(lng, -180, 180)
+  )
+
+fontan_sf <- st_as_sf(
+  valid_coords,
+  coords = c("lng", "lat"),
+  crs = 4326,
+  remove = FALSE
+)
+
+# ------------------------------------------------------------
+# 6.7 Calculate straight-line distance to CHOP
+# ------------------------------------------------------------
+
+fontan_sf$distance_miles <- as.numeric(
+  st_distance(
+    fontan_sf,
+    chop_sf
+  )
+) / 1609.344
+
+# ------------------------------------------------------------
+# 6.8 Categorize geographic travel distance
+# ------------------------------------------------------------
+
+fontan_sf <- fontan_sf %>%
+  mutate(
+    distance_category = cut(
+      distance_miles,
+      breaks = c(
+        -Inf,
+        50,
+        100,
+        200,
+        Inf
+      ),
+      right = FALSE,
+      labels = c(
+        "<50 miles",
+        "50–<100 miles",
+        "100–<200 miles",
+        "≥200 miles"
+      )
+    )
+  )
+
+# ------------------------------------------------------------
+# 6.9 Create non-spatial encounter dataset
+# ------------------------------------------------------------
+
+encounters <- fontan_sf %>%
+  st_drop_geometry()
+
+# ------------------------------------------------------------
+# 6.10 Summarize geographic travel distance
+# ------------------------------------------------------------
+
+distance_summary <- encounters %>%
+  summarise(
+    n_encounters = n(),
+    median_distance = round(
+      median(distance_miles, na.rm = TRUE), 1
+    ),
+    q1 = round(
+      quantile(distance_miles, 0.25, na.rm = TRUE), 1
+    ),
+    q3 = round(
+      quantile(distance_miles, 0.75, na.rm = TRUE), 1
+    ),
+    minimum_distance = round(
+      min(distance_miles, na.rm = TRUE), 1
+    ),
+    maximum_distance = round(
+      max(distance_miles, na.rm = TRUE), 1
+    )
+  )
+
+print(distance_summary)
+
+# ------------------------------------------------------------
+# 6.11 Distribution by distance category
+# ------------------------------------------------------------
+
+distance_category_table <- encounters %>%
+  count(
+    distance_category,
+    name = "n_encounters"
+  ) %>%
+  mutate(
+    percent = round(
+      100 * n_encounters / sum(n_encounters),
+      1
+    )
+  )
+
+print(distance_category_table)
+
+# ------------------------------------------------------------
+# 6.12 Identify longest-distance anesthetic encounter
+# ------------------------------------------------------------
+
+longest_distance <- encounters %>%
+  arrange(desc(distance_miles)) %>%
+  select(
+    record_id,
+    zip_code,
+    patient_state,
+    distance_miles,
+    procedure_group
+  ) %>%
+  slice_head(n = 1)
+
+print(longest_distance)
+
+# ------------------------------------------------------------
+# 6.13 Visualize geographic distance distribution
+# ------------------------------------------------------------
+
+ggplot(
+  encounters,
+  aes(x = distance_miles)
+) +
+  geom_histogram(
+    bins = 40,
+    fill = "#176B73",
+    color = "white"
+  ) +
+  labs(
+    title = "Geographic Distance to CHOP",
+    subtitle = "Anesthetic encounters in patients with Fontan circulation",
+    x = "Straight-line distance to CHOP (miles)",
+    y = "Number of anesthetic encounters"
+  ) +
+  theme_minimal()
+
+```
+
+### 7. National geographic catchment (Figure 1A)
+
+```{r}
+#| label: national-map
+#| fig-width: 12
+#| fig-height: 7
+us_states <- tigris::states(cb = TRUE, resolution = "20m", year = 2024)
+main_states <- us_states %>% filter(!STUSPS %in% c("AK", "HI", "PR", "VI", "GU", "MP", "AS"))
+zip_counts <- encounters %>% count(zip_code, lat, lng, name = "n_encounters")
+zip_counts_sf <- sf::st_as_sf(zip_counts, coords = c("lng", "lat"), crs = 4326, remove = FALSE)
+
+main_map <- ggplot() +
+  geom_sf(data = main_states, fill = "white", color = "grey65", linewidth = .3) +
+  geom_sf(data = zip_counts_sf %>% filter(between(lng, -125, -66), between(lat, 24, 50)),
+          aes(size = n_encounters), color = "#176B73", alpha = .65) +
+  geom_sf(data = chop_sf, shape = 8, size = 3.5) +
+  coord_sf(xlim = c(-125, -66), ylim = c(24, 50), expand = FALSE) +
+  labs(title = "National geographic catchment", subtitle = "Residential ZIP centroids by anesthetic encounter volume",
+       size = "Encounters per ZIP", x = NULL, y = NULL) +
+  theme_minimal() + theme(panel.grid = element_blank(), axis.text = element_blank(), axis.ticks = element_blank())
+
+make_inset <- function(state_code, bbox, label) {
+  ggplot() +
+    geom_sf(data = filter(us_states, STUSPS == state_code), fill = "white", color = "grey65") +
+    geom_sf(data = zip_counts_sf %>% filter(between(lng, bbox[1], bbox[2]),
+                                               between(lat, bbox[3], bbox[4])),
+            aes(size = n_encounters), color = "#176B73", alpha = .65) +
+    coord_sf(xlim = bbox[1:2], ylim = bbox[3:4], expand = FALSE) +
+    labs(title = label) + theme_void() +
+    theme(legend.position = "none", plot.title = element_text(size = 9, hjust = .5))
+}
+alaska_map <- make_inset("AK", c(-180, -130, 51, 72), "Alaska")
+hawaii_map <- make_inset("HI", c(-161, -154, 18, 23), "Hawaii")
+figure_1a <- main_map +
+  patchwork::inset_element(alaska_map, left = .01, bottom = .01, right = .29, top = .34) +
+  patchwork::inset_element(hawaii_map, left = .32, bottom = .02, right = .48, top = .17)
+figure_1a
+```
+
+### 8. Regional geographic catchment (Figure 1B)
+
+```{r}
+#| label: regional-map
+#| fig-width: 12
+#| fig-height: 7
+regional_states <- us_states %>%
+  filter(STUSPS %in% c("PA", "NJ", "NY", "DE", "MD", "VA", "DC", "WV", "CT"))
+figure_1b <- ggplot() +
+  geom_sf(data = regional_states, fill = "white", color = "grey65", linewidth = .4) +
+  geom_sf(data = zip_counts_sf %>% filter(between(lng, -81, -71.5), between(lat, 36.5, 43.5)),
+          aes(size = n_encounters), color = "#176B73", alpha = .65) +
+  geom_sf(data = chop_sf, shape = 8, size = 3.5) +
+  coord_sf(xlim = c(-81, -71.5), ylim = c(36.5, 43.5), expand = FALSE) +
+  labs(title = "Regional geographic catchment", size = "Encounters per ZIP", x = NULL, y = NULL) +
+  theme_minimal() + theme(panel.grid = element_blank(), axis.text = element_blank(), axis.ticks = element_blank())
+figure_1b
+```
+
+### 9. Travel distance by procedure category
+
+```{r}
+#| label: procedure-distance
+procedure_distance <- encounters %>%
+  filter(!is.na(procedure_group), !is.na(distance_miles)) %>%
+  group_by(procedure_group) %>%
+  summarise(n_encounters = n(), median_miles = median(distance_miles),
+            q1 = quantile(distance_miles, .25), q3 = quantile(distance_miles, .75),
+            min_miles = min(distance_miles), max_miles = max(distance_miles),
+            over_50_n = sum(distance_miles > 50), over_50_pct = 100 * mean(distance_miles > 50),
+            over_100_n = sum(distance_miles > 100), over_100_pct = 100 * mean(distance_miles > 100),
+            over_200_n = sum(distance_miles > 200), over_200_pct = 100 * mean(distance_miles > 200),
+            .groups = "drop") %>%
+  mutate(across(c(median_miles, q1, q3, min_miles, max_miles,
+                  over_50_pct, over_100_pct, over_200_pct), ~ round(.x, 1)))
+procedure_distance
+```
+
+```{r}
+#| label: procedure-figures
+#| fig-width: 11
+#| fig-height: 6
+ggplot(encounters %>% filter(!is.na(procedure_group)),
+       aes(x = procedure_group, y = distance_miles)) +
+  geom_boxplot(fill = "#729C90", outlier.alpha = .2) +
+  coord_flip() +
+  labs(title = "Geographic distance to CHOP by procedure category", x = NULL,
+       y = "Straight-line distance (miles)") + theme_minimal()
+
+ggplot(encounters %>% filter(!is.na(procedure_group)),
+       aes(x = procedure_group, y = distance_miles + 1)) +
+  geom_boxplot(fill = "#729C90", outlier.alpha = .2) +
+  scale_y_log10() + coord_flip() +
+  labs(title = "Geographic distance by procedure category (log scale)",
+       x = NULL, y = "Distance + 1 mile (log scale)") + theme_minimal()
+
+procedure_distance %>%
+  ggplot(aes(x = reorder(procedure_group, over_100_pct), y = over_100_pct)) +
+  geom_col(fill = "#176B73") + coord_flip() +
+  labs(title = "Encounters originating more than 100 miles from CHOP",
+       x = NULL, y = "Percent of geocoded encounters") + theme_minimal()
+```
+
+```{r}
+#| label: procedure-distance-tests
+# Exploratory comparisons treat encounters as observations. If patients contribute
+# multiple encounters, independence cannot be verified without patient identifiers.
+analysis_data <- encounters %>% filter(!is.na(procedure_group), !is.na(distance_miles))
+if (n_distinct(analysis_data$procedure_group) >= 2) {
+  kruskal.test(distance_miles ~ procedure_group, data = analysis_data)
+  pairwise.wilcox.test(analysis_data$distance_miles, analysis_data$procedure_group,
+                       p.adjust.method = "BH")
+}
+```
+
+## 10. Distance category by procedure and broad care type
+
+```{r}
+
+#| label: procedure-distance-categories
+procedure_by_distance <- encounters %>%
+  filter(!is.na(procedure_group), !is.na(distance_category)) %>%
+  count(procedure_group, distance_category) %>%
+  group_by(procedure_group) %>%
+  mutate(percent = 100 * n / sum(n)) %>% ungroup()
+procedure_by_distance
+
+ggplot(procedure_by_distance,
+       aes(x = procedure_group, y = percent, fill = distance_category)) +
+  geom_col() + coord_flip() +
+  labs(title = "Travel distance categories by procedure type", x = NULL,
+       y = "Percent of geocoded encounters", fill = "Distance") + theme_minimal()
+
+encounters %>% filter(!is.na(care_group), !is.na(distance_miles)) %>%
+  group_by(care_group) %>%
+  summarise(n_encounters = n(), median_miles = median(distance_miles),
+            q1 = quantile(distance_miles, .25), q3 = quantile(distance_miles, .75),
+            over_100_pct = 100 * mean(distance_miles > 100),
+            over_200_pct = 100 * mean(distance_miles > 200), .groups = "drop")
+```
+
+## 11. Insurance, race/ethnicity, anesthesia, and age comparisons
+
+```{r}
+
+#| label: clinical-distance
+summary_by_group <- function(data, group) {
+  data %>% filter(!is.na(.data[[group]]), !is.na(distance_miles)) %>%
+    group_by(.data[[group]]) %>%
+    summarise(n_encounters = n(), median_miles = median(distance_miles),
+              q1 = quantile(distance_miles, .25), q3 = quantile(distance_miles, .75),
+              over_100_pct = 100 * mean(distance_miles > 100),
+              over_200_pct = 100 * mean(distance_miles > 200), .groups = "drop")
+}
+summary_by_group(encounters, "insurance_group")
+summary_by_group(encounters, "race_group")
+summary_by_group(encounters, "anesthesia_group")
+summary_by_group(encounters, "age_group")
+
+ggplot(encounters %>% filter(!is.na(insurance_group)),
+       aes(x = insurance_group, y = distance_miles + 1)) +
+  geom_boxplot(fill = "#729C90", outlier.alpha = .2) +
+  scale_y_log10() +
+  labs(title = "Distance to CHOP by insurance category", x = NULL,
+       y = "Distance + 1 mile (log scale)") + theme_minimal()
+```
+
+## 12. Geographic distribution by procedure category
+
+```{r}
+
+
+#| label: procedure-map
+#| fig-width: 14
+#| fig-height: 7
+#| dpi: 300
+#| warning: false
+#| message: false
+
+library(tidyverse)
+library(sf)
+library(tigris)
+library(patchwork)
+
+# ============================================================
+# 1. Prepare encounter-level geographic data
+# ============================================================
+
+procedure_labels <- c(
+  "Cardiac catheterization/imaging" = "Cath/imaging",
+  "Electrophysiology" = "EP",
+  "Interventional radiology" = "IR",
+  "Lymphatic procedure" = "Lymphatic",
+  "Noncardiac surgery" = "Noncardiac surgery"
+)
+
+procedure_colors <- c(
+  "Cath/imaging" = "#176B73",
+  "EP" = "#D49A45",
+  "IR" = "#7B63A8",
+  "Lymphatic" = "#D56B70",
+  "Noncardiac surgery" = "#4D88B8"
+)
+
+zip_procedure_counts <- encounters %>%
+  filter(
+    !is.na(procedure_group),
+    is.finite(lat),
+    is.finite(lng)
+  ) %>%
+  mutate(
+    procedure_group = as.character(procedure_group),
+    procedure_short = recode(
+      procedure_group,
+      !!!procedure_labels,
+      .default = NA_character_
+    )
+  ) %>%
+  filter(!is.na(procedure_short)) %>%
+  count(
+    zip_code, lat, lng, procedure_short,
+    name = "n_encounters"
+  ) %>%
+  mutate(
+    procedure_short = factor(
+      procedure_short,
+      levels = names(procedure_colors)
+    )
+  )
+
+# Check category mapping before plotting
+print(
+  encounters %>%
+    count(procedure_group, sort = TRUE)
+)
+
+# ============================================================
+# 2. Load boundaries for all 50 states + DC
+# ============================================================
+
+options(tigris_use_cache = TRUE)
+
+us_states <- tigris::states(
+  cb = TRUE,
+  year = 2024,
+  class = "sf"
+) %>%
+  filter(STUSPS %in% c(state.abb, "DC")) %>%
+  st_transform(4326)
+
+main_states <- us_states %>%
+  filter(!STUSPS %in% c("AK", "HI"))
+
+alaska_states <- us_states %>%
+  filter(STUSPS == "AK")
+
+hawaii_states <- us_states %>%
+  filter(STUSPS == "HI")
+
+# ============================================================
+# 3. Assign ZIP centroids to regions
+# ============================================================
+
+main_encounters <- zip_procedure_counts %>%
+  filter(
+    between(lng, -125, -66),
+    between(lat, 24, 50)
+  )
+
+alaska_encounters <- zip_procedure_counts %>%
+  filter(
+    between(lat, 50, 72),
+    between(lng, -180, -129)
+  )
+
+hawaii_encounters <- zip_procedure_counts %>%
+  filter(
+    between(lat, 18, 23),
+    between(lng, -161, -154)
+  )
+
+# ============================================================
+# 4. Create map styling
+# ============================================================
+
+map_theme <- theme_void(base_size = 11) +
+  theme(
+    plot.title = element_text(
+      size = 11,
+      face = "bold",
+      hjust = 0.5,
+      margin = margin(b = 5)
+    ),
+    plot.margin = margin(2, 2, 2, 2),
+    legend.position = "none"
+  )
+
+max_count <- max(zip_procedure_counts$n_encounters)
+
+make_map <- function(
+    boundaries,
+    points,
+    xlim,
+    ylim,
+    title = NULL,
+    show_chop = FALSE
+) {
+
+  p <- ggplot() +
+    geom_sf(
+      data = boundaries,
+      fill = "#F7F8FA",
+      color = "#A8AFB8",
+      linewidth = 0.22
+    ) +
+    geom_point(
+      data = points,
+      aes(
+        x = lng,
+        y = lat,
+        color = procedure_short,
+        size = n_encounters
+      ),
+      alpha = 0.65,
+      position = position_identity()
+    ) +
+    scale_color_manual(
+      values = procedure_colors,
+      limits = names(procedure_colors),
+      drop = FALSE
+    ) +
+    scale_size_area(
+      max_size = 4,
+      limits = c(0, max_count),
+      breaks = c(1, 5, 10, 25, 50)
+    ) +
+    coord_sf(
+      xlim = xlim,
+      ylim = ylim,
+      default_crs = st_crs(4326),
+      expand = FALSE
+    ) +
+    labs(title = title) +
+    map_theme
+
+  if (show_chop) {
+    p <- p +
+      geom_point(
+        data = chop,
+        aes(
+          x = longitude,
+          y = latitude
+        ),
+        shape = 8,
+        size = 3,
+        color = "#202020",
+        inherit.aes = FALSE
+      )
+  }
+
+  p
+}
+
+# ============================================================
+# 5. Continental United States
+# ============================================================
+
+map_main <- make_map(
+  boundaries = main_states,
+  points = main_encounters,
+  xlim = c(-125, -66),
+  ylim = c(24, 50),
+  title = NULL,
+  show_chop = TRUE
+)
+
+# ============================================================
+# 6. Alaska inset
+# ============================================================
+
+map_alaska <- make_map(
+  boundaries = alaska_states,
+  points = alaska_encounters,
+  xlim = c(-180, -129),
+  ylim = c(50, 72),
+  title = "Alaska"
+)
+
+# ============================================================
+# 7. Hawaii inset
+# ============================================================
+
+map_hawaii <- make_map(
+  boundaries = hawaii_states,
+  points = hawaii_encounters,
+  xlim = c(-161, -154),
+  ylim = c(18, 23),
+  title = "Hawaii"
+)
+
+
+# ============================================================
+# 8. Combine maps with ONE shared legend
+# ============================================================
+
+# Re-enable legends for the main map only.
+# The Alaska and Hawaii inset legends remain hidden.
+
+map_main <- map_main +
+  labs(
+    color = "Procedure category",
+    size = "Encounters per ZIP"
+  ) +
+  guides(
+    color = guide_legend(
+      title = NULL,
+      nrow = 1,
+      byrow = TRUE,
+      override.aes = list(size = 3, alpha = 1)
+    ),
+    size = "none"
+  ) +
+  theme(
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.text = element_text(size = 9),
+    legend.spacing.x = grid::unit(0.12, "cm"),
+    legend.key.width = grid::unit(0.35, "cm")
+  )
+
+# Inset maps should have no legends
+map_alaska <- map_alaska +
+  theme(legend.position = "none")
+
+map_hawaii <- map_hawaii +
+  theme(legend.position = "none")
+
+# ============================================================
+# 9. Arrange the national map and insets
+# ============================================================
+
+inset_column <- (
+  map_alaska /
+  map_hawaii
+) +
+  plot_layout(heights = c(1, 1))
+
+national_procedure_map <- (
+  map_main | inset_column
+) +
+  plot_layout(
+    widths = c(4.5, 1.3)
+  ) +
+  plot_annotation(
+    title = "Geographic Catchment by Procedure Category",
+    subtitle = paste(
+      "Anesthetic encounters among patients",
+      "with Fontan circulation at CHOP"
+    ),
+    caption = paste(
+      "Circle size represents anesthetic encounter volume",
+      "at residential ZIP-code centroids.",
+      "Alaska and Hawaii shown as insets."
+    ),
+    theme = theme(
+      plot.title = element_text(
+        size = 17,
+        face = "bold"
+      ),
+      plot.subtitle = element_text(size = 11),
+      plot.caption = element_text(
+        size = 9,
+        hjust = 0.5
+      )
+    )
+  )
+
+print(national_procedure_map)
+
+# ============================================================
+# 10. Save the figure
+# ============================================================
+
+dir.create("figures", showWarnings = FALSE)
+
+ggsave(
+  filename = "figures/fontan_procedure_national_map.png",
+  plot = national_procedure_map,
+  width = 14,
+  height = 7,
+  dpi = 300,
+  bg = "white"
+)
+
+```
+
+## 13. ACS socioeconomic measures (optional, requires Census API access)
+
+ACS 2020–2024 five-year ZCTA data are area-level proxies, not individual household measures. This code is disabled until the external data source and ZCTA matches have been validated. Change `eval: false` to `eval: true` when ready.
+
+```{r}
+
+#| label: acs
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 6
+
+library(tidyverse)
+library(tidycensus)
+
+# ============================================================
+# ACS SOCIOECONOMIC ANALYSIS
+# 2020–2024 ACS 5-year estimates
+# Unit of analysis: Anesthetic encounter
+# ============================================================
+
+# ------------------------------------------------------------
+# 1. Retrieve median household income by ZCTA
+# ------------------------------------------------------------
+
+# B19013_001: Median household income in the past 12 months
+# Estimates are expressed in 2024 inflation-adjusted dollars.
+
+acs_income <- tidycensus::get_acs(
+  geography = "zcta",
+  variables = "B19013_001",
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE,
+  cache_table = TRUE
+) %>%
+  transmute(
+    zip_code = as.character(GEOID),
+    median_household_income = if_else(
+      estimate >= 0,
+      as.numeric(estimate),
+      NA_real_
+    )
+  )
+
+# ------------------------------------------------------------
+# 2. Retrieve population poverty estimates by ZCTA
+# ------------------------------------------------------------
+
+# B17001_001: Population for whom poverty status is determined
+# B17001_002: Population below poverty level
+
+acs_poverty <- tidycensus::get_acs(
+  geography = "zcta",
+  variables = c(
+    total = "B17001_001",
+    below = "B17001_002"
+  ),
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE,
+  cache_table = TRUE
+) %>%
+  select(
+    GEOID,
+    variable,
+    estimate
+  ) %>%
+  pivot_wider(
+    names_from = variable,
+    values_from = estimate
+  ) %>%
+  transmute(
+    zip_code = as.character(GEOID),
+    poverty_percent = if_else(
+      !is.na(total) &
+        total > 0 &
+        !is.na(below) &
+        below >= 0,
+      100 * below / total,
+      NA_real_
+    )
+  )
+
+# ------------------------------------------------------------
+# 3. Combine income and poverty data
+# ------------------------------------------------------------
+
+acs_ses <- acs_income %>%
+  full_join(
+    acs_poverty,
+    by = "zip_code"
+  ) %>%
+  distinct(zip_code, .keep_all = TRUE)
+
+cat("ZCTAs in ACS dataset:", nrow(acs_ses), "\n")
+
+# ------------------------------------------------------------
+# 4. Merge ACS data with anesthetic encounters
+# ------------------------------------------------------------
+
+encounters_acs <- encounters %>%
+  mutate(
+    zip_code = str_trim(as.character(zip_code)),
+    zip_code = str_pad(
+      zip_code,
+      width = 5,
+      side = "left",
+      pad = "0"
+    )
+  ) %>%
+  left_join(
+    acs_ses,
+    by = "zip_code"
+  )
+
+# Confirm that the encounter count is unchanged
+stopifnot(nrow(encounters_acs) == nrow(encounters))
+
+# ------------------------------------------------------------
+# 5. Evaluate ACS linkage completeness
+# ------------------------------------------------------------
+
+acs_completeness <- encounters_acs %>%
+  summarise(
+    total_encounters = n(),
+    income_available = sum(
+      !is.na(median_household_income)
+    ),
+    income_available_pct = round(
+      100 * mean(!is.na(median_household_income)),
+      1
+    ),
+    poverty_available = sum(
+      !is.na(poverty_percent)
+    ),
+    poverty_available_pct = round(
+      100 * mean(!is.na(poverty_percent)),
+      1
+    )
+  )
+
+print(acs_completeness)
+
+# ------------------------------------------------------------
+# 6. Summarize socioeconomic characteristics
+# ------------------------------------------------------------
+
+acs_summary <- encounters_acs %>%
+  summarise(
+    n_encounters = n(),
+
+    median_income = median(
+      median_household_income,
+      na.rm = TRUE
+    ),
+
+    income_q1 = quantile(
+      median_household_income,
+      0.25,
+      na.rm = TRUE
+    ),
+
+    income_q3 = quantile(
+      median_household_income,
+      0.75,
+      na.rm = TRUE
+    ),
+
+    median_poverty_pct = median(
+      poverty_percent,
+      na.rm = TRUE
+    ),
+
+    poverty_q1 = quantile(
+      poverty_percent,
+      0.25,
+      na.rm = TRUE
+    ),
+
+    poverty_q3 = quantile(
+      poverty_percent,
+      0.75,
+      na.rm = TRUE
+    )
+  ) %>%
+  mutate(
+    across(
+      where(is.numeric),
+      ~ round(.x, 1)
+    )
+  )
+
+print(acs_summary)
+
+# ------------------------------------------------------------
+# 7. Create neighborhood income categories
+# ------------------------------------------------------------
+
+encounters_acs <- encounters_acs %>%
+  mutate(
+    income_category = cut(
+      median_household_income,
+      breaks = c(
+        -Inf,
+        50000,
+        75000,
+        100000,
+        150000,
+        Inf
+      ),
+      right = FALSE,
+      labels = c(
+        "<$50,000",
+        "$50,000–74,999",
+        "$75,000–99,999",
+        "$100,000–149,999",
+        "≥$150,000"
+      )
+    )
+  )
+
+income_distribution <- encounters_acs %>%
+  count(
+    income_category,
+    name = "n_encounters"
+  ) %>%
+  mutate(
+    percent = round(
+      100 * n_encounters / sum(n_encounters),
+      1
+    )
+  )
+
+print(income_distribution)
+
+# ------------------------------------------------------------
+# 8. Summarize travel distance by neighborhood income
+# ------------------------------------------------------------
+
+distance_by_income <- encounters_acs %>%
+  filter(
+    !is.na(income_category),
+    is.finite(distance_miles)
+  ) %>%
+  group_by(income_category) %>%
+  summarise(
+    n_encounters = n(),
+
+    median_distance = round(
+      median(distance_miles), 1
+    ),
+
+    q1 = round(
+      quantile(distance_miles, 0.25), 1
+    ),
+
+    q3 = round(
+      quantile(distance_miles, 0.75), 1
+    ),
+
+    .groups = "drop"
+  )
+
+print(distance_by_income)
+
+# ------------------------------------------------------------
+# 9. Create neighborhood poverty categories
+# ------------------------------------------------------------
+
+encounters_acs <- encounters_acs %>%
+  mutate(
+    poverty_category = cut(
+      poverty_percent,
+      breaks = c(
+        -Inf,
+        5,
+        10,
+        20,
+        Inf
+      ),
+      right = FALSE,
+      labels = c(
+        "<5%",
+        "5–<10%",
+        "10–<20%",
+        "≥20%"
+      )
+    )
+  )
+
+# ------------------------------------------------------------
+# 10. Summarize travel distance by poverty category
+# ------------------------------------------------------------
+
+distance_by_poverty <- encounters_acs %>%
+  filter(
+    !is.na(poverty_category),
+    is.finite(distance_miles)
+  ) %>%
+  group_by(poverty_category) %>%
+  summarise(
+    n_encounters = n(),
+
+    median_distance = round(
+      median(distance_miles), 1
+    ),
+
+    q1 = round(
+      quantile(distance_miles, 0.25), 1
+    ),
+
+    q3 = round(
+      quantile(distance_miles, 0.75), 1
+    ),
+
+    .groups = "drop"
+  )
+
+print(distance_by_poverty)
+
+# ------------------------------------------------------------
+# 11. Figure: Travel distance by neighborhood income
+# ------------------------------------------------------------
+
+income_plot <- encounters_acs %>%
+  filter(
+    !is.na(income_category),
+    is.finite(distance_miles)
+  ) %>%
+  ggplot(
+    aes(
+      x = income_category,
+      y = distance_miles
+    )
+  ) +
+  geom_boxplot(
+    fill = "#176B73",
+    color = "#176B73",
+    alpha = 0.6,
+    outlier.alpha = 0.25
+  ) +
+  coord_cartesian(
+    ylim = c(
+      0,
+      quantile(
+        encounters_acs$distance_miles,
+        0.95,
+        na.rm = TRUE
+      )
+    )
+  ) +
+  labs(
+    title = "Geographic Distance by Neighborhood Income",
+    subtitle = "Anesthetic encounters among patients with Fontan circulation",
+    x = "ZCTA median household income",
+    y = "Straight-line distance to CHOP (miles)",
+    caption = "Boxes show median and interquartile range; y-axis truncated at the 95th percentile for visualization."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x = element_text(
+      angle = 30,
+      hjust = 1
+    ),
+    panel.grid.minor = element_blank()
+  )
+
+print(income_plot)
+
+# ------------------------------------------------------------
+# 12. Figure: Travel distance by neighborhood poverty
+# ------------------------------------------------------------
+
+poverty_plot <- encounters_acs %>%
+  filter(
+    !is.na(poverty_category),
+    is.finite(distance_miles)
+  ) %>%
+  ggplot(
+    aes(
+      x = poverty_category,
+      y = distance_miles
+    )
+  ) +
+  geom_boxplot(
+    fill = "#4E8990",
+    color = "#176B73",
+    alpha = 0.65,
+    outlier.alpha = 0.25
+  ) +
+  coord_cartesian(
+    ylim = c(
+      0,
+      quantile(
+        encounters_acs$distance_miles,
+        0.95,
+        na.rm = TRUE
+      )
+    )
+  ) +
+  labs(
+    title = "Geographic Distance by Neighborhood Poverty",
+    subtitle = "Anesthetic encounters among patients with Fontan circulation",
+    x = "ZCTA population below poverty level",
+    y = "Straight-line distance to CHOP (miles)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    panel.grid.minor = element_blank()
+  )
+
+print(poverty_plot)
+
+# ------------------------------------------------------------
+# 13. Spearman correlation: Income vs distance
+# ------------------------------------------------------------
+
+income_test_data <- encounters_acs %>%
+  filter(
+    is.finite(median_household_income),
+    is.finite(distance_miles)
+  )
+
+if (
+  nrow(income_test_data) >= 3 &&
+  n_distinct(income_test_data$median_household_income) > 1 &&
+  n_distinct(income_test_data$distance_miles) > 1
+) {
+  income_correlation <- cor.test(
+    income_test_data$median_household_income,
+    income_test_data$distance_miles,
+    method = "spearman",
+    exact = FALSE
+  )
+
+  print(income_correlation)
+}
+
+# ------------------------------------------------------------
+# 14. Spearman correlation: Poverty vs distance
+# ------------------------------------------------------------
+
+poverty_test_data <- encounters_acs %>%
+  filter(
+    is.finite(poverty_percent),
+    is.finite(distance_miles)
+  )
+
+if (
+  nrow(poverty_test_data) >= 3 &&
+  n_distinct(poverty_test_data$poverty_percent) > 1 &&
+  n_distinct(poverty_test_data$distance_miles) > 1
+) {
+  poverty_correlation <- cor.test(
+    poverty_test_data$poverty_percent,
+    poverty_test_data$distance_miles,
+    method = "spearman",
+    exact = FALSE
+  )
+
+  print(poverty_correlation)
+}
+
+# ------------------------------------------------------------
+# 15. Socioeconomic characteristics by procedure category
+# ------------------------------------------------------------
+
+acs_by_procedure <- encounters_acs %>%
+  filter(!is.na(procedure_group)) %>%
+  group_by(procedure_group) %>%
+  summarise(
+    n_encounters = n(),
+
+    n_with_income = sum(
+      !is.na(median_household_income)
+    ),
+
+    median_income = round(
+      median(median_household_income, na.rm = TRUE),
+      0
+    ),
+
+    median_poverty_pct = round(
+      median(poverty_percent, na.rm = TRUE),
+      1
+    ),
+
+    median_distance_miles = round(
+      median(distance_miles, na.rm = TRUE),
+      1
+    ),
+
+    .groups = "drop"
+  )
+
+print(acs_by_procedure)
+
+# ------------------------------------------------------------
+# 16. Save analysis tables (aggregate data only)
+# ------------------------------------------------------------
+
+dir.create("results", showWarnings = FALSE)
+
+readr::write_csv(
+  acs_completeness,
+  "results/acs_completeness.csv"
+)
+
+readr::write_csv(
+  acs_summary,
+  "results/acs_summary.csv"
+)
+
+readr::write_csv(
+  distance_by_income,
+  "results/distance_by_income.csv"
+)
+
+readr::write_csv(
+  distance_by_poverty,
+  "results/distance_by_poverty.csv"
+)
+
+readr::write_csv(
+  acs_by_procedure,
+  "results/acs_by_procedure.csv"
+)
+
+
+```
+
+## 14. Child Opportunity Index (optional, pediatric encounters only)
+
+A COI file must be supplied with `zip`, `year`, `c5_COI_nat`, `r_COI_nat`, and `z_COI_nat`. Verify the vintage and whether the COI year should match the encounter year; do not silently match to an unavailable year. Disabled pending data verification.
+
+```{r}
+
+#| label: coi
+#| eval: false
+coi_file <- "C:/Users/padiyatha/OneDrive - Children's Hospital of Philadelphia/Research Documents/50. Fontan Geospacial SV ONE study/COI Data/data.csv"
+coi <- readr::read_csv(coi_file, col_types = cols(zip = col_character(), .default = col_guess()))
+coi_clean <- coi %>%
+  transmute(zip_code = str_pad(as.character(zip), 5, pad = "0"),
+            procedure_year = as.integer(year),
+            coi_level = c5_COI_nat, coi_rank = r_COI_nat, coi_score = z_COI_nat)
+stopifnot(!anyDuplicated(coi_clean[c("zip_code", "procedure_year")]))
+pediatric_encounters_coi <- encounters %>% filter(!is.na(age), age < 18) %>%
+  left_join(coi_clean, by = c("zip_code", "procedure_year"))
+pediatric_encounters_coi %>% count(coi_level)
+pediatric_encounters_coi %>%
+  filter(!is.na(coi_level), !is.na(distance_miles)) %>%
+  group_by(coi_level) %>%
+  summarise(n_encounters = n(), median_miles = median(distance_miles), .groups = "drop")
+```
+
+## Interpretation and limitations
 
 ## Results {#sec-results}
 
