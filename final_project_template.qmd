@@ -1,42 +1,130 @@
 ---
-title: "Your Title"
+title: "Mapping Geographic Access to Specialized Procedural Care in Patients With Fontan Circulation"
 subtitle: "BMIN5030 Final Project"
-author: "FirstName LastName"
+author: "Asif Padiyath, MBBS"
 format: html
 editor: visual
 number-sections: true
 embed-resources: true
 ---
 
-------------------------------------------------------------------------
+# Overview {#sec-overview}
 
-# BMIN 5030 Final Project: Geospatial Analysis of Procedural Care in Patients With Fontan Circulation
+**Project Goal**
 
-## **Title:** Regionalization of Procedural Care in Patients With Fontan Circulation: A Geospatial Analysis of Travel Burden
+The primary objective of this project is to characterize the geographic distribution and travel burden of patients with Fontan circulation receiving specialized procedural care at the Children's Hospital of Philadelphia (CHOP). Using clinical data, geographic information systems (GIS), and publicly available socioeconomic datasets, this project examines the relationship between residential location, procedural specialty, and travel distance to a tertiary congenital heart center.
 
-## Overview {#sec-overview}
+The analysis seeks to identify geographic referral patterns, quantify differences in travel burden across procedural specialties, and explore how community-level socioeconomic characteristics may influence geographic access to specialized care.
 
-This project uses geospatial analysis to characterize the geographic distribution and travel burden of patients with Fontan circulation undergoing surgical and procedural care at the Children's Hospital of Philadelphia (CHOP). Using patient ZIP codes, procedural characteristics, and publicly available geographic and socioeconomic datasets, the study will examine travel distances, referral patterns, and potential disparities in access to specialized care. The goal is to identify geographic and socioeconomic factors associated with travel burden and better understand the regionalization of care for this medically complex population.
+**Motivation**
 
-## Introduction {#sec-introduction}
+Patients with Fontan circulation represent a growing population of individuals with complex congenital heart disease who require lifelong medical and procedural care. Their unique cardiovascular physiology creates important considerations for anesthesia and perioperative management, often necessitating care at centers with specialized congenital heart expertise.
 
-Children and adults with Fontan circulation represent a growing population of patients with complex congenital heart disease who require lifelong specialized medical and procedural care. Because Fontan physiology involves passive pulmonary blood flow and unique hemodynamic vulnerabilities, anesthesia and perioperative management frequently require expertise available at specialized congenital heart centers. However, these centers are geographically concentrated, potentially requiring patients and families to travel substantial distances for cardiac catheterization, electrophysiology procedures, interventional radiology, lymphatic interventions, and noncardiac surgery. The geographic distribution of these patients, their travel burden, and the relationship between socioeconomic characteristics and access to specialized procedural care remain incompletely understood. Characterizing these patterns may identify geographic disparities, inform resource allocation, and support strategies to improve access to specialized care.
+However, specialized centers are geographically concentrated, potentially requiring patients and families to travel substantial distances for procedures. The extent of this travel burden and how it varies across procedural specialties remain poorly characterized. Understanding these patterns may help clinicians and healthcare systems identify opportunities to improve access to specialized services while maintaining appropriate levels of expertise.
 
-This project integrates pediatric cardiology, cardiac anesthesiology, geographic information systems (GIS), epidemiology, and health services research. Clinical expertise helps identify relevant patient populations, procedural categories, and the specialized care requirements of patients with Fontan physiology. Geospatial methods enable the mapping of patient origins, estimation of travel distances, and characterization of hospital catchment areas. Public health and epidemiologic approaches allow the incorporation of neighborhood-level socioeconomic indicators, including median household income from the American Community Survey (ACS), rural–urban classification, and the Child Opportunity Index (COI). Discussions with clinical faculty, including Dr. Susan Nicolson, helped frame the project around the regionalization of specialized procedural care and the potential implications of geographic access for patients with complex congenital heart disease. By combining clinical and geographic datasets using R, this interdisciplinary approach seeks to generate findings that could inform future multicenter research and healthcare delivery planning.
+**Data Source**
 
-## Methods {#sec-methods}
+This project uses a retrospective clinical dataset derived from the CHOP electronic health record and organized in REDCap. The dataset includes 2,209 anesthetic encounters involving patients with Fontan circulation undergoing cardiac nonsurgical procedures and noncardiac surgical interventions.
 
-### Data Source and Study Population
+Available variables include:
 
-This retrospective study will use a de-identified dataset of patients with Fontan circulation who underwent surgical or procedural interventions at CHOP. Available variables include patient ZIP code, procedure category, anesthesia type, insurance type, and demographic characteristics.
+-   Patient demographics, including age, sex, and race
 
-Geospatial analysis will be conducted using R, incorporating the `tidyverse`, `sf`, `tigris`, `tidycensus`, and `ggplot2` packages.
+-   Residential ZIP code and state
 
-### Initial Data Exploration
+-   Procedure date and procedural category
 
-The first step will involve importing the dataset, evaluating missing values, and examining the geographic distribution of encounters.
+-   Insurance type
 
-### 1. Setup and Data Import
+-   Anesthesia type
+
+-   American Society of Anesthesiologists (ASA) physical status classification
+
+Cardiac surgical procedures were excluded.
+
+Residential ZIP codes are linked to geographic coordinates and publicly available datasets, including the U.S. Census Bureau's American Community Survey (ACS), to characterize geographic and socioeconomic factors associated with travel burden.
+
+**Faculty Consultation**
+
+Discussions with Dr. Susan Nicolson, Professor of Anesthesiology at the Perelman School of Medicine, helped frame the project around the regionalization of specialized procedural care for patients with Fontan circulation.
+
+These discussions emphasized the importance of understanding how the availability of specialized services may influence referral patterns and the distances patients travel to receive care. This perspective helped establish the clinical relevance of examining geographic access across different procedural specialties.
+
+**Analytical Strategy**
+
+The project applies geospatial and statistical methods using R to:
+
+1.  **Characterize geographic catchment areas:** Map patient residential ZIP-code centroids to visualize the geographic distribution of patients receiving procedural care at CHOP.
+
+2.  **Quantify travel burden:** Calculate geographic distance between residential ZIP-code centroids and CHOP and summarize travel distances across the study population.
+
+3.  **Compare procedural specialties:** Examine differences in referral distance among cardiac catheterization/imaging, electrophysiology, interventional radiology, lymphatic procedures, and noncardiac surgery.
+
+4.  **Explore socioeconomic factors:** Link geographic data with neighborhood-level socioeconomic measures to investigate relationships between travel distance, insurance type, rurality, and community characteristics.
+
+5.  **Visualize geographic patterns:** Generate national and regional catchment maps, distance distributions, and comparative figures using R.
+
+**GitHub Repository:**
+
+# Introduction {#sec-introduction}
+
+## The Problem: Geographic Access to Specialized Fontan Care
+
+Children born with single-ventricle anatomy typically undergo staged surgical palliation culminating in the Fontan procedure. As survival continues to improve, the population of children and adults living with Fontan circulation is expanding, creating an increasing need for specialized medical and procedural care throughout the lifespan.
+
+Fontan circulation is characterized by passive pulmonary blood flow in the absence of a subpulmonary ventricle. This unique physiology creates important hemodynamic vulnerabilities during anesthesia and procedural interventions. Consequently, patients may require specialized perioperative management at centers experienced in caring for individuals with complex congenital heart disease.
+
+Although specialized congenital heart centers provide essential expertise, their geographic concentration may create substantial travel requirements for patients and families. This is particularly relevant for highly specialized services, such as lymphatic interventions, which may be available at relatively few institutions.
+
+Despite increasing recognition of the lifelong healthcare needs of patients with Fontan circulation, the geographic distribution of procedural care and the extent to which patients travel to access different services remain incompletely understood.
+
+## Significance and Clinical Relevance
+
+Geographic access to specialized healthcare represents an important component of healthcare delivery for patients with complex congenital heart disease. Long-distance travel may introduce financial, logistical, and social challenges, particularly for patients with limited social support and resources requiring repeated procedures or ongoing follow-up.
+
+For clinicians, understanding geographic referral patterns may provide insight into how procedural services are distributed across healthcare systems and which interventions are associated with the greatest travel requirements.
+
+This information may help inform:
+
+-   **Referral planning:** Identifying procedures that commonly require referral to highly specialized centers.
+
+-   **Care coordination:** Supporting coordination between local healthcare providers and tertiary congenital heart centers.
+
+-   **Resource allocation:** Identifying opportunities to expand regional procedural capabilities where appropriate.
+
+-   **Healthcare access:** Recognizing populations potentially facing overlapping geographic and socioeconomic challenges.
+
+Importantly, travel distance alone does not establish that patients experience barriers to care. However, characterizing geographic burden provides an essential foundation for investigating disparities in healthcare access.
+
+## Interdisciplinary Approach
+
+This project integrates cardiac anesthesiology, pediatric cardiology, geographic information systems, epidemiology, Biomedical informatics and statistical computing.
+
+**Clinical expertise** provides the foundation for identifying patients with Fontan circulation, defining relevant procedural categories, and interpreting the clinical implications of referral patterns.
+
+**Geographic information systems** enable the conversion of residential ZIP codes into geographic coordinates, calculation of distances to the cardiac center, and visualization of national and regional catchment areas..
+
+**Biomedical informatics and statistical computing** provide the computational tools needed to integrate clinical and geographic datasets, perform reproducible analyses, and communicate findings through visualizations.
+
+By combining these disciplines, the project demonstrates how routinely collected clinical information can be transformed into meaningful insights about the geographic organization of specialized healthcare services.
+
+# Methods {#sec-methods}
+
+## Data Source and Study Population
+
+This retrospective study analyzed anesthetic encounters among patients with Fontan circulation undergoing procedural care at the Children's Hospital of Philadelphia (CHOP). Eligible encounters included nonsurgical cardiac procedures and noncardiac surgical interventions. Cardiac surgical procedures were excluded.
+
+Clinical data were extracted from the institutional electronic health record and maintained in Research Electronic Data Capture (REDCap). The dataset contained 2,209 anesthetic encounters and included patient demographics, residential ZIP code and state, procedure date, procedural category, insurance type, anesthesia type, and American Society of Anesthesiologists (ASA) physical status classification.
+
+The primary unit of analysis was the anesthetic encounter. Because individual patients could contribute multiple encounters, encounter-level findings were distinguished from patient-level characteristics when interpreting geographic referral patterns.
+
+## Data Import, Cleaning, and Validation
+
+Clinical data were exported from REDCap as a comma-separated values (CSV) file containing raw variable values. A corresponding REDCap data dictionary was exported to identify variable definitions and categorical coding schemes.
+
+The dataset was imported into R using the `readr` package. Initial data exploration included examining the number of observations, variable types, missing values, and distributions of categorical variables. Categorical variables were recoded according to the REDCap data dictionary. Procedure dates were converted to date format, and residential ZIP codes were standardized as five-character strings to preserve leading zeros. Data validation focused on identifying missing or invalid ZIP codes, inconsistent categorical values, and potentially duplicated encounters.
+
+### Data Import
 
 ```{r}
 #| label: setup
@@ -80,7 +168,7 @@ stopifnot(all(required_cols %in% names(fontan_raw)))
 glimpse(fontan_raw)
 ```
 
-### 2. REDCap Variable Validation and Data Dictionary
+### REDCap Variable Validation and Data Dictionary
 
 ```{r}
 #| label: dictionary
@@ -121,7 +209,7 @@ insurance_dictionary
 race_dictionary
 ```
 
-### 3. Clean and recode encounter-level variables
+### Clean and recode encounter-level variables
 
 ```{r}
 #| label: cleaning
@@ -176,50 +264,42 @@ tibble(
 fontan_clean %>% count(procedure_group, sort = TRUE)
 ```
 
-### 4. Table 1: characteristics of anesthetic encounters
+## Geospatial Data Processing
 
-```{r}
-#| label: table-1
-fontan_clean %>%
-  select(age, age_group, gender_group, race_group, insurance_group,
-         anesthesia_group, asa_group, procedure_group) %>%
-  gtsummary::tbl_summary(
-    statistic = list(gtsummary::all_continuous() ~ "{median} ({p25}, {p75})",
-                     gtsummary::all_categorical() ~ "{n} ({p}%)"),
-    missing = "ifany"
-  ) %>%
-  gtsummary::bold_labels()
-```
+Residential ZIP codes were linked to geographic coordinates using publicly available ZIP-code centroid data. Each valid ZIP code was assigned a latitude and longitude corresponding to its geographic centroid.
 
-### 5. State-level and ZIP-code encounter distribution
+ZIP-code centroids were used as approximations of residential location because individual street addresses were not available for analysis.
 
-```{r}
-#| label: geographic-counts
-state_counts <- fontan_clean %>%
-  filter(!is.na(patient_state)) %>%
-  count(patient_state, name = "n_encounters", sort = TRUE)
-zip_encounter_counts <- fontan_clean %>%
-  filter(!is.na(zip_code)) %>%
-  count(zip_code, name = "n_encounters", sort = TRUE)
-state_counts
-head(zip_encounter_counts, 15)
+Geographic coordinates were subsequently linked to the encounter-level clinical dataset.
 
-# This is encounter volume, not number of unique patients.
-ggplot(head(state_counts, 15),
-       aes(x = reorder(patient_state, n_encounters), y = n_encounters)) +
-  geom_col(fill = "#176B73") + coord_flip() +
-  labs(title = "Top states by anesthetic encounter volume", x = "State", y = "Anesthetic encounters") +
-  theme_minimal()
-```
+The geographic distance between each residential ZIP-code centroid and CHOP was calculated using great-circle distance methods.
 
-### 6. ZIP centroids and straight-line geographic distance
+Distances were expressed in miles and categorized into five groups:
+
+-   0–25 miles
+
+-   25–50 miles
+
+-   50–100 miles
+
+-   100–200 miles
+
+-   \>200 miles
+
+These categories were used to distinguish local, regional, and long-distance referral patterns.
+
+Given the anticipated right-skewed distribution of geographic distances, travel burden was summarized using medians and interquartile ranges.
+
+Importantly, calculated distances represent straight-line geographic distances rather than actual driving distances or travel times.
+
+### Geocoding
 
 ```{r}
 
 #| label: geocode-distance
 
 # ============================================================
-# SECTION 6: GEOCODING AND DISTANCE CALCULATION
+# GEOCODING AND DISTANCE CALCULATION
 # Unit of analysis: Individual anesthetic encounter
 # ============================================================
 
@@ -228,7 +308,7 @@ library(sf)
 library(zipcodeR)
 
 # ------------------------------------------------------------
-# 6.1 Clean residential ZIP codes
+# Clean residential ZIP codes
 # ------------------------------------------------------------
 
 fontan_geo <- fontan_clean %>%
@@ -245,7 +325,7 @@ fontan_geo <- fontan_clean %>%
   )
 
 # ------------------------------------------------------------
-# 6.2 Obtain ZIP-code centroid coordinates
+# Obtain ZIP-code centroid coordinates
 # ------------------------------------------------------------
 
 zip_lookup <- zipcodeR::zip_code_db %>%
@@ -257,7 +337,7 @@ zip_lookup <- zipcodeR::zip_code_db %>%
   distinct(zip_code, .keep_all = TRUE)
 
 # ------------------------------------------------------------
-# 6.3 Merge ZIP-code coordinates with clinical dataset
+# Merge ZIP-code coordinates with clinical dataset
 # ------------------------------------------------------------
 
 # Remove existing coordinate columns, if present,
@@ -271,7 +351,7 @@ fontan_geo <- fontan_geo %>%
   )
 
 # ------------------------------------------------------------
-# 6.4 Evaluate geocoding completeness
+# Evaluate geocoding completeness
 # ------------------------------------------------------------
 
 geocoding_summary <- fontan_geo %>%
@@ -307,7 +387,7 @@ unmatched_zips <- fontan_geo %>%
 print(unmatched_zips)
 
 # ------------------------------------------------------------
-# 6.5 Define CHOP geographic location
+# Define CHOP geographic location
 # ------------------------------------------------------------
 
 # Approximate coordinates of CHOP main campus.
@@ -325,7 +405,7 @@ chop_sf <- st_as_sf(
 )
 
 # ------------------------------------------------------------
-# 6.6 Create spatial dataset
+# Create spatial dataset
 # ------------------------------------------------------------
 
 valid_coords <- fontan_geo %>%
@@ -344,8 +424,15 @@ fontan_sf <- st_as_sf(
   remove = FALSE
 )
 
+
+
+```
+
+### Geographic Distance Calculation
+
+```{r}
 # ------------------------------------------------------------
-# 6.7 Calculate straight-line distance to CHOP
+# Calculate straight-line distance to CHOP
 # ------------------------------------------------------------
 
 fontan_sf$distance_miles <- as.numeric(
@@ -356,7 +443,7 @@ fontan_sf$distance_miles <- as.numeric(
 ) / 1609.344
 
 # ------------------------------------------------------------
-# 6.8 Categorize geographic travel distance
+# Categorize geographic travel distance
 # ------------------------------------------------------------
 
 fontan_sf <- fontan_sf %>%
@@ -365,6 +452,7 @@ fontan_sf <- fontan_sf %>%
       distance_miles,
       breaks = c(
         -Inf,
+        25,
         50,
         100,
         200,
@@ -372,7 +460,8 @@ fontan_sf <- fontan_sf %>%
       ),
       right = FALSE,
       labels = c(
-        "<50 miles",
+        "<25 miles",
+        "25-<50 miles",
         "50–<100 miles",
         "100–<200 miles",
         "≥200 miles"
@@ -381,14 +470,14 @@ fontan_sf <- fontan_sf %>%
   )
 
 # ------------------------------------------------------------
-# 6.9 Create non-spatial encounter dataset
+# Create non-spatial encounter dataset
 # ------------------------------------------------------------
 
 encounters <- fontan_sf %>%
   st_drop_geometry()
 
 # ------------------------------------------------------------
-# 6.10 Summarize geographic travel distance
+# Summarize geographic travel distance
 # ------------------------------------------------------------
 
 distance_summary <- encounters %>%
@@ -414,7 +503,7 @@ distance_summary <- encounters %>%
 print(distance_summary)
 
 # ------------------------------------------------------------
-# 6.11 Distribution by distance category
+# Distribution by distance category
 # ------------------------------------------------------------
 
 distance_category_table <- encounters %>%
@@ -431,25 +520,9 @@ distance_category_table <- encounters %>%
 
 print(distance_category_table)
 
-# ------------------------------------------------------------
-# 6.12 Identify longest-distance anesthetic encounter
-# ------------------------------------------------------------
-
-longest_distance <- encounters %>%
-  arrange(desc(distance_miles)) %>%
-  select(
-    record_id,
-    zip_code,
-    patient_state,
-    distance_miles,
-    procedure_group
-  ) %>%
-  slice_head(n = 1)
-
-print(longest_distance)
 
 # ------------------------------------------------------------
-# 6.13 Visualize geographic distance distribution
+# Visualize geographic distance distribution
 # ------------------------------------------------------------
 
 ggplot(
@@ -468,10 +541,124 @@ ggplot(
     y = "Number of anesthetic encounters"
   ) +
   theme_minimal()
-
 ```
 
-### 7. National geographic catchment (Figure 1A)
+## Geographic Visualization and Statistical Analysis
+
+Geographic referral patterns were characterized using national and regional maps generated with the `sf`, `tigris`, and `ggplot2` packages.
+
+Residential ZIP-code centroids were plotted on geographic maps, with point size representing the number of anesthetic encounters originating from each ZIP code. National maps were used to characterize the overall geographic catchment area, while regional maps provided greater detail regarding the distribution of encounters throughout the Mid-Atlantic and Northeastern United States.
+
+To evaluate differences in travel burden across procedural specialties, encounters were classified into five categories:
+
+1.  Cardiac catheterization/imaging
+
+2.  Electrophysiology
+
+3.  Interventional radiology
+
+4.  Lymphatic procedures
+
+5.  Noncardiac surgery
+
+Analyses were primarily descriptive. Continuous geographic distances were summarized using medians and interquartile ranges, while categorical variables were reported as frequencies and percentages. Geographic distance distributions were compared descriptively across procedural categories and patient characteristics.
+
+Additional exploratory analyses examined travel distance distributions according to insurance type and other available demographic characteristics.
+
+## Socioeconomic Data Integration
+
+To explore potential socioeconomic factors associated with geographic travel burden, residential ZIP codes were considered for linkage with publicly available neighborhood-level datasets.
+
+The American Community Survey (ACS) provides geographic estimates of socioeconomic characteristics, including median household income and other measures of neighborhood socioeconomic conditions.
+
+Additional measures, including the Child Opportunity Index (COI), may provide a more comprehensive characterization of neighborhood resources and opportunities relevant to pediatric populations.
+
+Geographic linkage requires consideration of differences between postal ZIP codes and Census ZIP Code Tabulation Areas (ZCTAs), as well as the temporal alignment of clinical encounters and socioeconomic data.
+
+These measures represent community-level characteristics and should not be interpreted as direct measures of individual socioeconomic status.
+
+Visualization from these analyses are demonstrated in the results section.
+
+# Results {#sec-results}
+
+## Characteristics of the Study Population
+
+The study included 2,209 anesthetic encounters involving patients with Fontan circulation undergoing nonsurgical cardiac procedures and noncardiac surgical interventions at CHOP. Pediatric patients accounted for approximately 76% of encounters, while adults represented the remaining 24%. More than 55% of encounters involved patients with government-sponsored insurance.
+
+Cardiac catheterization/imaging represented the largest procedural category (n = 1,134; 51.3%), followed by noncardiac surgery (n = 554; 25.1%), lymphatic procedures (n = 331; 15.0%), interventional radiology (n = 160; 7.2%), and electrophysiology (n = 30; 1.4%).
+
+**Table 1. Characteristics of Anesthetic Encounters**
+
+```{r}
+library(gtsummary)
+
+table1 <- fontan_clean %>%
+  select(
+    age,
+    age_group,
+    gender_group,
+    race_group,
+    insurance_group,
+    anesthesia_group,
+    asa_group,
+    procedure_group
+  ) %>%
+  tbl_summary(
+    label = list(
+      age ~ "Age (years)",
+      age_group ~ "Age category",
+      gender_group ~ "Sex",
+      race_group ~ "Race/ethnicity",
+      insurance_group ~ "Insurance type",
+      anesthesia_group ~ "Anesthesia type",
+      asa_group ~ "ASA physical status",
+      procedure_group ~ "Procedure category"
+    ),
+    statistic = list(
+      all_continuous() ~ "{median} ({p25}, {p75})",
+      all_categorical() ~ "{n} ({p}%)"
+    ),
+    missing = "ifany"
+  ) %>%
+  modify_header(
+    label ~ "**Characteristic**",
+    stat_0 ~ "**Overall (N = {N})**"
+  ) %>%
+  bold_labels()
+
+table1
+```
+
+## National and Regional Geographic Catchment
+
+Geospatial analysis demonstrated a broad national catchment area for procedural care among patients with Fontan circulation. Although the greatest concentration of encounters originated from the Mid-Atlantic and Northeastern United States, residential ZIP-code centroids extended across multiple geographic regions, including the West Coast, Midwest, Southern United States, Alaska, and Hawaii.
+
+Regional mapping demonstrated a high density of encounters originating from southeastern Pennsylvania, New Jersey, Delaware, and surrounding areas, with additional referrals extending throughout the broader Mid-Atlantic region.
+
+The geographic distribution illustrates the substantial reach of specialized procedural services provided at CHOP, encompassing both regional patients and individuals residing considerable distances from the institution.
+
+### State-level and ZIP-code encounter distribution
+
+```{r}
+#| label: geographic-counts
+state_counts <- fontan_clean %>%
+  filter(!is.na(patient_state)) %>%
+  count(patient_state, name = "n_encounters", sort = TRUE)
+zip_encounter_counts <- fontan_clean %>%
+  filter(!is.na(zip_code)) %>%
+  count(zip_code, name = "n_encounters", sort = TRUE)
+state_counts
+head(zip_encounter_counts, 15)
+
+# This is encounter volume, not number of unique patients.
+ggplot(head(state_counts, 15),
+       aes(x = reorder(patient_state, n_encounters), y = n_encounters)) +
+  geom_col(fill = "#176B73") + coord_flip() +
+  labs(title = "Top states by anesthetic encounter volume", x = "State", y = "Anesthetic encounters") +
+  theme_minimal()
+```
+
+### National geographic catchment (Figure 1A)
 
 ```{r}
 #| label: national-map
@@ -510,7 +697,7 @@ figure_1a <- main_map +
 figure_1a
 ```
 
-### 8. Regional geographic catchment (Figure 1B)
+### Regional geographic catchment (Figure 1B)
 
 ```{r}
 #| label: regional-map
@@ -529,7 +716,15 @@ figure_1b <- ggplot() +
 figure_1b
 ```
 
-### 9. Travel distance by procedure category
+## Geographic Distance by Procedural Specialty
+
+The overall median geographic distance between patients' residential ZIP-code centroids and CHOP was 53 miles. However, substantial variation was observed across procedural specialties.
+
+Lymphatic procedures demonstrated the greatest geographic reach, with a median distance of 554.4 miles (IQR 108.9–1,259.9 miles). In comparison, median distances were 52.7 miles (IQR 21.4–92.2) for cardiac catheterization/imaging, 50.5 miles (IQR 17.0–83.7) for interventional radiology, 34.5 miles (IQR 12.7–66.3) for noncardiac surgery, and 19.9 miles (IQR 7.6–62.0) for electrophysiology.
+
+The median geographic distance associated with lymphatic procedures was more than tenfold greater than that associated with cardiac catheterization/imaging. These findings demonstrate marked differences in geographic referral patterns across procedural specialties, with advanced lymphatic interventions drawing patients from a substantially broader geographic catchment area.
+
+**Table 2. Geographic Distance by Procedural Specialty**
 
 ```{r}
 #| label: procedure-distance
@@ -548,6 +743,8 @@ procedure_distance <- encounters %>%
 procedure_distance
 ```
 
+**Figure 2. Geographic Distance by Procedural Specialty**
+
 ```{r}
 #| label: procedure-figures
 #| fig-width: 11
@@ -559,36 +756,20 @@ ggplot(encounters %>% filter(!is.na(procedure_group)),
   labs(title = "Geographic distance to CHOP by procedure category", x = NULL,
        y = "Straight-line distance (miles)") + theme_minimal()
 
-ggplot(encounters %>% filter(!is.na(procedure_group)),
-       aes(x = procedure_group, y = distance_miles + 1)) +
-  geom_boxplot(fill = "#729C90", outlier.alpha = .2) +
-  scale_y_log10() + coord_flip() +
-  labs(title = "Geographic distance by procedure category (log scale)",
-       x = NULL, y = "Distance + 1 mile (log scale)") + theme_minimal()
 
-procedure_distance %>%
-  ggplot(aes(x = reorder(procedure_group, over_100_pct), y = over_100_pct)) +
-  geom_col(fill = "#176B73") + coord_flip() +
-  labs(title = "Encounters originating more than 100 miles from CHOP",
-       x = NULL, y = "Percent of geocoded encounters") + theme_minimal()
 ```
 
-```{r}
-#| label: procedure-distance-tests
-# Exploratory comparisons treat encounters as observations. If patients contribute
-# multiple encounters, independence cannot be verified without patient identifiers.
-analysis_data <- encounters %>% filter(!is.na(procedure_group), !is.na(distance_miles))
-if (n_distinct(analysis_data$procedure_group) >= 2) {
-  kruskal.test(distance_miles ~ procedure_group, data = analysis_data)
-  pairwise.wilcox.test(analysis_data$distance_miles, analysis_data$procedure_group,
-                       p.adjust.method = "BH")
-}
-```
+## Geographic Distance Categories and Referral Patterns
 
-## 10. Distance category by procedure and broad care type
+When geographic distances were categorized into five intervals (\<25, 25–\<50, 50–\<100, 100–\<200, and ≥200 miles), the distribution of encounters differed across procedural specialties.
+
+Lymphatic procedures demonstrated the highest proportion of encounters originating from distances ≥200 miles, consistent with their broad national geographic catchment. In contrast, electrophysiology procedures and noncardiac surgeries were concentrated within shorter geographic distances, while cardiac catheterization/imaging and interventional radiology demonstrated intermediate referral patterns.
+
+These findings complement the continuous distance analysis by illustrating the relative contribution of local, regional, and distant encounters across procedural specialties.
+
+**Figure 3. Geographic Distance Categories by Procedural Specialty**
 
 ```{r}
-
 #| label: procedure-distance-categories
 procedure_by_distance <- encounters %>%
   filter(!is.na(procedure_group), !is.na(distance_category)) %>%
@@ -611,36 +792,9 @@ encounters %>% filter(!is.na(care_group), !is.na(distance_miles)) %>%
             over_200_pct = 100 * mean(distance_miles > 200), .groups = "drop")
 ```
 
-## 11. Insurance, race/ethnicity, anesthesia, and age comparisons
+**Figure 4. Geographic Catchment by Procedure Category**
 
 ```{r}
-
-#| label: clinical-distance
-summary_by_group <- function(data, group) {
-  data %>% filter(!is.na(.data[[group]]), !is.na(distance_miles)) %>%
-    group_by(.data[[group]]) %>%
-    summarise(n_encounters = n(), median_miles = median(distance_miles),
-              q1 = quantile(distance_miles, .25), q3 = quantile(distance_miles, .75),
-              over_100_pct = 100 * mean(distance_miles > 100),
-              over_200_pct = 100 * mean(distance_miles > 200), .groups = "drop")
-}
-summary_by_group(encounters, "insurance_group")
-summary_by_group(encounters, "race_group")
-summary_by_group(encounters, "anesthesia_group")
-summary_by_group(encounters, "age_group")
-
-ggplot(encounters %>% filter(!is.na(insurance_group)),
-       aes(x = insurance_group, y = distance_miles + 1)) +
-  geom_boxplot(fill = "#729C90", outlier.alpha = .2) +
-  scale_y_log10() +
-  labs(title = "Distance to CHOP by insurance category", x = NULL,
-       y = "Distance + 1 mile (log scale)") + theme_minimal()
-```
-
-## 12. Geographic distribution by procedure category
-
-```{r}
-
 
 #| label: procedure-map
 #| fig-width: 14
@@ -966,12 +1120,46 @@ ggsave(
 
 ```
 
-## 13. ACS socioeconomic measures (optional, requires Census API access)
+## Demographic and Insurance-Related Variation in Geographic Distance
 
-ACS 2020–2024 five-year ZCTA data are area-level proxies, not individual household measures. This code is disabled until the external data source and ZCTA matches have been validated. Change `eval: false` to `eval: true` when ready.
+Exploratory analyses examined geographic distance distributions according to insurance type and available demographic characteristics. Geographic distances demonstrated considerable variability within insurance categories, with overlapping distributions across commercial insurance, Medicaid, military insurance, and other coverage groups.
+
+These analyses provide an initial characterization of potential demographic and insurance-related differences in geographic referral patterns. However, descriptive comparisons alone cannot establish whether insurance status or other patient characteristics independently influence access to specialized procedural services.
+
+Further analyses incorporating neighborhood-level socioeconomic measures and geographic characteristics may help clarify these relationships.
+
+**Figure 5. Geographic Distance by Insurance Type**
 
 ```{r}
 
+#| label: clinical-distance
+summary_by_group <- function(data, group) {
+  data %>% filter(!is.na(.data[[group]]), !is.na(distance_miles)) %>%
+    group_by(.data[[group]]) %>%
+    summarise(n_encounters = n(), median_miles = median(distance_miles),
+              q1 = quantile(distance_miles, .25), q3 = quantile(distance_miles, .75),
+              over_100_pct = 100 * mean(distance_miles > 100),
+              over_200_pct = 100 * mean(distance_miles > 200), .groups = "drop")
+}
+summary_by_group(encounters, "insurance_group")
+
+ggplot(encounters %>% filter(!is.na(insurance_group)),
+       aes(x = insurance_group, y = distance_miles + 1)) +
+  geom_boxplot(fill = "#729C90", outlier.alpha = .2) +
+  scale_y_log10() +
+  labs(title = "Distance to CHOP by insurance category", x = NULL,
+       y = "Distance + 1 mile (log scale)") + theme_minimal()
+```
+
+## Neighborhood Poverty and Geographic Distance
+
+To explore socioeconomic variation in geographic referral patterns, residential ZIP codes were linked to ZIP Code Tabulation Area (ZCTA)-level estimates of median household income and poverty prevalence from the American Community Survey. Geographic distances were compared across four categories of neighborhood poverty prevalence: \<5%, 5–\<10%, 10–\<20%, and ≥20% of residents living below the poverty threshold. Considerable variability in geographic distance was observed across all poverty categories, with the widest interquartile range in the 5–\<10% group and no clear gradient across increasing levels of neighborhood poverty.
+
+Spearman rank correlation analysis demonstrated a statistically significant but very weak positive association between neighborhood median household income and geographic distance to CHOP (ρ = 0.080, P = 0.002), and a weak negative association between neighborhood poverty prevalence and distance (ρ = −0.124, P \< 0.001). Despite statistical significance, both associations were small in magnitude, suggesting that neighborhood socioeconomic characteristics have limited unadjusted associations with travel distance among patients receiving care at CHOP. Importantly, these findings do not establish whether socioeconomic disadvantage influences access to specialized care.
+
+**Figure 6. Geographic Distance by Neighborhood Poverty**
+
+```{r}
 #| label: acs
 #| warning: false
 #| message: false
@@ -1498,36 +1686,44 @@ readr::write_csv(
 
 ```
 
-## 14. Child Opportunity Index (optional, pediatric encounters only)
+# Conclusion
 
-A COI file must be supplied with `zip`, `year`, `c5_COI_nat`, `r_COI_nat`, and `z_COI_nat`. Verify the vintage and whether the COI year should match the encounter year; do not silently match to an unavailable year. Disabled pending data verification.
+This project demonstrates the application of geospatial analysis to characterize geographic referral patterns among patients with Fontan circulation receiving specialized procedural care at a tertiary congenital heart center. Analysis of 2,209 anesthetic encounters revealed a broad national catchment area, with substantial differences in geographic distance across procedural specialties.
 
-```{r}
+Advanced lymphatic interventions demonstrated the greatest geographic reach, with a median distance of 554.4 miles compared with 52.7 miles for cardiac catheterization/imaging and 34.5 miles for noncardiac surgery. These findings are consistent with varying degrees of regionalization across specialized procedural services.
 
-#| label: coi
-#| eval: false
-coi_file <- "C:/Users/padiyatha/OneDrive - Children's Hospital of Philadelphia/Research Documents/50. Fontan Geospacial SV ONE study/COI Data/data.csv"
-coi <- readr::read_csv(coi_file, col_types = cols(zip = col_character(), .default = col_guess()))
-coi_clean <- coi %>%
-  transmute(zip_code = str_pad(as.character(zip), 5, pad = "0"),
-            procedure_year = as.integer(year),
-            coi_level = c5_COI_nat, coi_rank = r_COI_nat, coi_score = z_COI_nat)
-stopifnot(!anyDuplicated(coi_clean[c("zip_code", "procedure_year")]))
-pediatric_encounters_coi <- encounters %>% filter(!is.na(age), age < 18) %>%
-  left_join(coi_clean, by = c("zip_code", "procedure_year"))
-pediatric_encounters_coi %>% count(coi_level)
-pediatric_encounters_coi %>%
-  filter(!is.na(coi_level), !is.na(distance_miles)) %>%
-  group_by(coi_level) %>%
-  summarise(n_encounters = n(), median_miles = median(distance_miles), .groups = "drop")
-```
+Exploratory socioeconomic analyses identified statistically significant but very weak associations between neighborhood characteristics and geographic distance. Higher neighborhood income and lower poverty prevalence were associated with slightly greater geographic distances, suggesting that geographic proximity and socioeconomic access may represent distinct dimensions of healthcare delivery.
 
-## Interpretation and limitations
+## Clinical and Healthcare Delivery Implications
 
-## Results {#sec-results}
+The findings highlight the importance of considering geographic referral patterns when organizing procedural care for patients with complex congenital heart disease. Advanced lymphatic interventions demonstrated a particularly broad geographic catchment, consistent with the concentration of highly specialized expertise and resources at a limited number of institutions.
 
-Describe your results and include relevant tables, plots, and code/comments used to obtain them. You may refer to the @sec-methods as needed. End with a brief conclusion of your findings related to the question you set out to address. You can include references if you'd like, but this is not required.
+For clinicians, understanding these patterns may help inform referral coordination, multidisciplinary procedural planning, and collaboration between regional healthcare providers and tertiary congenital heart centers. Patients traveling substantial distances may benefit from coordinated appointments, streamlined preprocedural evaluations, and closer communication between referring and receiving institutions.
 
-## Conclusion
+The socioeconomic findings also emphasize that geographic distance alone may not adequately characterize healthcare access. Patients residing closer to specialized centers may still experience financial, transportation, or other barriers, while the ability to travel long distances for specialized services may depend on resources not captured by geographic measures. These observations support a broader approach to evaluating access that incorporates both geographic and socioeconomic characteristics.
 
-This the conclusion. The @sec-results can be invoked here.
+# Limitations
+
+Several limitations should be considered when interpreting these findings.
+
+First, this single-center analysis reflects patients who received procedural care at CHOP and may not represent referral patterns at other congenital heart centers. The study cannot identify patients who received care elsewhere or were unable to access specialized services.
+
+Second, geographic distance was estimated using residential ZIP-code centroids rather than individual addresses. These estimates represent straight-line distances and do not account for actual driving routes, travel times, transportation methods, or associated costs.
+
+Third, the encounter-level design allows individual patients undergoing multiple procedures to contribute multiple observations. Consequently, patients with greater procedural utilization may be disproportionately represented, and repeated encounters may influence the precision of statistical estimates.
+
+Fourth, neighborhood socioeconomic measures derived from the American Community Survey represent area-level characteristics rather than individual household income or socioeconomic status. Additionally, differences between postal ZIP codes and Census ZIP Code Tabulation Areas may introduce geographic linkage error.
+
+Finally, the observed socioeconomic correlations were small in magnitude and were not adjusted for potential confounding factors, including procedural specialty, geographic location, and repeated encounters. These findings should therefore be interpreted as exploratory associations rather than evidence of causal relationships or disparities in access.
+
+# Future Directions
+
+This project establishes a foundation for several additional investigations.
+
+**Socioeconomic and geographic access:** Future analyses will examine the relationship between geographic distance, neighborhood socioeconomic characteristics, and rural versus urban residence. Multivariable models incorporating procedural specialty, demographic characteristics, and neighborhood-level measures may help determine whether socioeconomic factors are independently associated with geographic referral distance.
+
+**Patient-level and longitudinal analyses:** Additional analyses will distinguish unique patients from anesthetic encounters to evaluate repeated procedural utilization and cumulative geographic burden. Longitudinal analyses may also examine changes in referral patterns over time and whether the geographic reach of specialized procedural services has expanded.
+
+**Multicenter expansion:** Extending this analytical framework to additional congenital heart centers could provide a broader understanding of regionalization of Fontan procedural care. Comparisons across institutions may help identify geographic gaps in specialized services and opportunities for coordinated regional referral networks.
+
+**Healthcare delivery implications:** Ultimately, integrating geographic, socioeconomic, and clinical data may help inform strategies to improve referral coordination, support patients and families traveling substantial distances, and optimize the distribution of specialized procedural services.
