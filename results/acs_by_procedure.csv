@@ -1,0 +1,6 @@
+procedure_group,n_encounters,n_with_income,median_income,median_poverty_pct,median_distance_miles
+Cardiac catheterization/imaging,689,688,89096,10,49.5
+Electrophysiology,20,20,93172,7.6,19.2
+Interventional radiology,90,90,90601,10,69.5
+Lymphatic procedure,300,300,83980,10,636.3
+Noncardiac surgery,387,387,90601,10,32.3
