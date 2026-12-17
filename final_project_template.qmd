@@ -64,7 +64,7 @@ The project applies geospatial and statistical methods using R to:
 
 5.  **Visualize geographic patterns:** Generate national and regional catchment maps, distance distributions, and comparative figures using R.
 
-**GitHub Repository:**
+**GitHub Repository:** <https://github.com/apadiyath/BMIN5030_Final_Project>
 
 # Introduction {#sec-introduction}
 
